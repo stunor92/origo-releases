@@ -27,6 +27,19 @@ The app checks for updates on its own after that, and offers to install them.
   if you want certainty about what you downloaded.
 - **Linux** ships as a `.deb`. Install with `sudo apt install ./origo_<version>_amd64.deb`.
 
+## OriGo Kart
+
+The desktop app for map makers, **OriGo Kart**, is published here too. Its releases
+are tagged `kart-<version>`, and the newest installers are always on the release
+[`kart-latest`](https://github.com/stunor92/origo-releases/releases/tag/kart-latest):
+`OriGo-Kart.dmg`, `OriGo-Kart.msi` and `OriGo-Kart-x86_64.AppImage`. The notes per
+platform above apply to it as well.
+
+An OriGo Kart release is never marked as the latest one, because `releases/latest`
+is where the organiser client looks for its own updates. OriGo Kart reads
+`latest.json` from `kart-latest` instead. Its installers are built by
+`.github/workflows/package-kart.yml`.
+
 ## Verifying a download
 
 Every installer has a `.sha256` file beside it:
