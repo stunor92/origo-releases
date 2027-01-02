@@ -1,6 +1,6 @@
 # OriGo — desktop releases
 
-Native desktop installers for **OriGo**, the organiser client for orienteering
+Native desktop installers for **OriGo Arrangør**, the organiser client for orienteering
 events. This repository holds nothing but distribution: the installers, their
 checksums, and the signed manifest the installed app reads to find updates.
 Application source lives elsewhere and is not published here.
@@ -11,9 +11,9 @@ Grab the latest installer from the [releases page](https://github.com/stunor92/o
 
 | Platform | File |
 |---|---|
-| macOS (Apple Silicon) | `OriGo-<version>.dmg` |
-| Windows | `OriGo-<version>.msi` |
-| Linux (Debian/Ubuntu) | `origo_<version>_amd64.deb` |
+| macOS (Apple Silicon) | `OriGo-Organiser.dmg` |
+| Windows | `OriGo-Organiser.msi` |
+| Linux | `OriGo-Organiser-x86_64.AppImage` |
 
 The app checks for updates on its own after that, and offers to install them.
 
@@ -25,14 +25,15 @@ The app checks for updates on its own after that, and offers to install them.
 - **Windows** installers are not yet code signed, so SmartScreen shows a warning
   on first install. Choose *More info* → *Run anyway*. Verify the checksum below
   if you want certainty about what you downloaded.
-- **Linux** ships as a `.deb`. Install with `sudo apt install ./origo_<version>_amd64.deb`.
+- **Linux** ships as an AppImage. Make it executable
+  (`chmod +x OriGo-Organiser-x86_64.AppImage`) and run it; it adds itself to the menu.
 
 ## OriGo Kart
 
 The desktop app for map makers, **OriGo Kart**, is published here too. Its releases
 are tagged `kart-<version>`, and the newest installers are always on the release
 [`kart-latest`](https://github.com/stunor92/origo-releases/releases/tag/kart-latest):
-`OriGo-Kart.dmg`, `OriGo-Kart.msi` and `OriGo-Kart-x86_64.AppImage`. The notes per
+`OriGo-Maps.dmg`, `OriGo-Maps.msi` and `OriGo-Maps-x86_64.AppImage`. The notes per
 platform above apply to it as well.
 
 An OriGo Kart release is never marked as the latest one, because `releases/latest`
@@ -45,7 +46,7 @@ is where the organiser client looks for its own updates. OriGo Kart reads
 Every installer has a `.sha256` file beside it:
 
 ```bash
-sha256sum -c OriGo-<version>.dmg.sha256
+sha256sum -c OriGo-Organiser.dmg.sha256
 ```
 
 ## How updates work

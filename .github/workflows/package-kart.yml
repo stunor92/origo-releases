@@ -250,13 +250,13 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $msi = (Resolve-Path 'desktop\build\packages\OriGo-Kart.msi').Path
+          $msi = (Resolve-Path 'desktop\build\packages\OriGo-Maps.msi').Path
           $log = Join-Path $env:RUNNER_TEMP 'origo-msi-install.log'
           $install = Start-Process msiexec.exe -Wait -PassThru `
             -ArgumentList @('/i', "`"$msi`"", '/qn', '/norestart', '/l*v', "`"$log`"")
           if ($install.ExitCode -ne 0) {
             Get-Content $log -Tail 100
-            throw "Installing OriGo-Kart.msi failed with exit code $($install.ExitCode)."
+            throw "Installing OriGo-Maps.msi failed with exit code $($install.ExitCode)."
           }
           # A per-user install; search rather than hard-code where it landed.
           $launcher = Get-ChildItem -Path $env:LOCALAPPDATA, $env:ProgramFiles `
@@ -264,7 +264,7 @@ jobs:
             Select-Object -First 1
           if (-not $launcher) {
             Get-Content $log -Tail 100
-            throw 'OriGo Kart.exe was not found after installing OriGo-Kart.msi.'
+            throw 'OriGo Kart.exe was not found after installing OriGo-Maps.msi.'
           }
           "ORIGO_SMOKE_LAUNCHER=$($launcher.FullName)" >> $env:GITHUB_ENV
 
@@ -279,17 +279,17 @@ jobs:
           case "${{ matrix.type }}" in
             dmg)
               # Copied out of the image the way a user drags it to Applications.
-              hdiutil attach "$packages/OriGo-Kart.dmg" -nobrowse -readonly -mountpoint "$smoke/mount"
+              hdiutil attach "$packages/OriGo-Maps.dmg" -nobrowse -readonly -mountpoint "$smoke/mount"
               ditto "$smoke/mount/OriGo Kart.app" "$smoke/OriGo Kart.app"
               hdiutil detach "$smoke/mount"
               bash desktop/package/smoke-test-desktop.sh "$smoke/OriGo Kart.app/Contents/MacOS/OriGo Kart"
               ;;
             appimage)
               # Extract-and-run: the runner has no FUSE, a user's desktop does.
-              cp "$packages/OriGo-Kart-x86_64.AppImage" "$smoke/"
-              chmod +x "$smoke/OriGo-Kart-x86_64.AppImage"
+              cp "$packages/OriGo-Maps-x86_64.AppImage" "$smoke/"
+              chmod +x "$smoke/OriGo-Maps-x86_64.AppImage"
               APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a \
-                bash desktop/package/smoke-test-desktop.sh "$smoke/OriGo-Kart-x86_64.AppImage"
+                bash desktop/package/smoke-test-desktop.sh "$smoke/OriGo-Maps-x86_64.AppImage"
               ;;
             msi)
               bash desktop/package/smoke-test-desktop.sh "$(cygpath -u "$ORIGO_SMOKE_LAUNCHER")"

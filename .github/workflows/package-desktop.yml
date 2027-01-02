@@ -6,8 +6,8 @@
 # without copying it over changes nothing about how installers are actually built.
 #
 # It receives an already-built executable JAR plus the packaging scripts from the
-# private repository's stage-desktop-release job, wraps them into a dmg/msi/deb on
-# each host, signs and notarises the macOS build, then generates and signs the
+# private repository's stage-desktop-release job, wraps them into a
+# dmg/msi/AppImage on each host, signs and notarises the macOS build, then generates and signs the
 # update manifest the installed desktop app reads.
 name: Package desktop installers
 
@@ -218,6 +218,73 @@ jobs:
           bash desktopApp/package/normalise-installer-names.sh \
             desktopApp/build/packages "$VERSION"
 
+      # 9.5.0–9.8.0 built, signed and notarised fine and could not start, and
+      # because the update check runs inside the app, no installed client could
+      # fetch the fix (#772). So each installer is opened the way a user gets it
+      # and the app inside is started, before anything is uploaded: a failure
+      # stops this job, and the publish job, which needs it, never makes the
+      # release visible.
+      - name: Install a virtual display
+        if: ${{ matrix.type == 'appimage' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v xvfb-run >/dev/null 2>&1 || {
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends xvfb xauth
+          }
+
+      - name: Install the MSI for the smoke test
+        if: ${{ matrix.type == 'msi' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msi = (Resolve-Path 'desktopApp\build\packages\OriGo-Organiser.msi').Path
+          $log = Join-Path $env:RUNNER_TEMP 'origo-msi-install.log'
+          $install = Start-Process msiexec.exe -Wait -PassThru `
+            -ArgumentList @('/i', "`"$msi`"", '/qn', '/norestart', '/l*v', "`"$log`"")
+          if ($install.ExitCode -ne 0) {
+            Get-Content $log -Tail 100
+            throw "Installing OriGo-Organiser.msi failed with exit code $($install.ExitCode)."
+          }
+          # A per-user install; search rather than hard-code where it landed.
+          $launcher = Get-ChildItem -Path $env:LOCALAPPDATA, $env:ProgramFiles `
+              -Filter 'OriGo Arrangør.exe' -Recurse -Depth 3 -File -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if (-not $launcher) {
+            Get-Content $log -Tail 100
+            throw 'OriGo Arrangør.exe was not found after installing OriGo-Organiser.msi.'
+          }
+          "ORIGO_SMOKE_LAUNCHER=$($launcher.FullName)" >> $env:GITHUB_ENV
+
+      - name: Smoke-test the installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          packages=desktopApp/build/packages
+          smoke="$RUNNER_TEMP/origo-smoke"
+          rm -rf "$smoke"
+          mkdir -p "$smoke/mount"
+          case "${{ matrix.type }}" in
+            dmg)
+              # Copied out of the image the way a user drags it to Applications.
+              hdiutil attach "$packages/OriGo-Organiser.dmg" -nobrowse -readonly -mountpoint "$smoke/mount"
+              ditto "$smoke/mount/OriGo Arrangør.app" "$smoke/OriGo Arrangør.app"
+              hdiutil detach "$smoke/mount"
+              bash desktopApp/package/smoke-test-desktop.sh "$smoke/OriGo Arrangør.app/Contents/MacOS/OriGo-Organiser"
+              ;;
+            appimage)
+              # Extract-and-run: the runner has no FUSE, a user's desktop does.
+              cp "$packages/OriGo-Organiser-x86_64.AppImage" "$smoke/"
+              chmod +x "$smoke/OriGo-Organiser-x86_64.AppImage"
+              APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a \
+                bash desktopApp/package/smoke-test-desktop.sh "$smoke/OriGo-Organiser-x86_64.AppImage"
+              ;;
+            msi)
+              bash desktopApp/package/smoke-test-desktop.sh "$(cygpath -u "$ORIGO_SMOKE_LAUNCHER")"
+              ;;
+          esac
+
       - name: Checksums
         shell: bash
         run: |
@@ -308,4 +375,3 @@ jobs:
           # Publishing is what makes releases/latest/download/latest.json resolve
           # here, so it happens last — after the manifest it will serve exists.
           gh release edit "$TAG" --draft=false --latest
-
